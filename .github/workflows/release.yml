@@ -27,7 +27,7 @@ jobs:
       - name: Restore the annotated tag (a tag-triggered checkout can leave a plain ref)
         run: git fetch --force --tags origin
       - name: Install i3 and xvfb (for the i3 config gate)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq i3-wm xvfb xauth
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq i3-wm xvfb xauth libxml2-utils
       - name: Build (runs every gate on the tagged commit)
         env:
           REQUIRE_MAIN: '1'
