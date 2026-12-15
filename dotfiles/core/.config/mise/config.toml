@@ -1,0 +1,22 @@
+# Global tool versions (layerdesk). This file is a symlink into the repo:
+#   mise use -g terraform@1.18.0   # pin a new version -> shows up as a git diff
+#   mise up --bump                 # bump everything to latest -> git diff
+#   mise ls --outdated             # what's behind
+# Per-project versions: .tool-versions / .terraform-version / mise.toml in the project.
+# Machine-local overrides: ~/.config/mise/conf.d/*.toml (not in the repo).
+# Pinned versions = no GitHub API lookups for "latest" (60 req/h anonymous limit).
+
+[tools]
+terraform = "1.17.3"
+aws-cli = "2.43.7"
+starship = "1.28.0"
+opencode = "2.5.1"
+neovim = "0.13.0"
+fzf = "0.75.0"
+# autotiling (i3 binary layout) is a small Python tool: installed through uv, same version on every distro
+uv = "0.13.15"
+"pipx:autotiling" = "1.9.3"
+
+[settings]
+# Also honour tfenv-style .terraform-version files (mise ignores "idiomatic" files by default).
+idiomatic_version_file_enable_tools = ["terraform"]

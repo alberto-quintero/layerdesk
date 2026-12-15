@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=YouTube
+Comment=YouTube as a standalone window (Chromium app mode: no tabs, no toolbar)
+Exec=sh -c '"$HOME/.local/bin/layerdesk-browser" --app=https://www.youtube.com/'
+Icon=youtube
+Categories=Network;
+StartupWMClass=www.youtube.com

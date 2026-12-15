@@ -1,0 +1,9 @@
+# The owner must review anything that runs on a user's machine (sudo included) or ships a release.
+*                @alberto-quintero
+/install.sh      @alberto-quintero
+/setup.sh        @alberto-quintero
+/lib/            @alberto-quintero
+/layers/         @alberto-quintero
+/os/             @alberto-quintero
+/tools/          @alberto-quintero
+/.github/        @alberto-quintero

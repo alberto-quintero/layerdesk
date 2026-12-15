@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- xfce4-terminal >= 1.1 keeps its settings in xfconf. Colours = standard-dark, the default theme (layerdesk-theme-mode switches them). -->
+<channel name="xfce4-terminal" version="1.0">
+  <property name="font-use-system" type="bool" value="false"/>
+  <property name="font-name" type="string" value="JetBrains Mono 11"/>
+  <property name="misc-menubar-default" type="bool" value="false"/>
+  <property name="misc-default-geometry" type="string" value="120x36"/>
+  <property name="scrolling-lines" type="uint" value="100000"/>
+  <property name="color-use-theme" type="bool" value="false"/>
+  <property name="color-foreground" type="string" value="#ffffff"/>
+  <property name="color-background" type="string" value="#000000"/>
+  <property name="color-cursor" type="string" value="#ffffff"/>
+  <property name="color-palette" type="string" value="#000000;#ff6f60;#44cc44;#eedd82;#87ceff;#df8faf;#00ffff;#a6a6a6;#595959;#ff7f24;#98fb98;#fec43f;#80aaff;#ce82ff;#7fffd4;#ffffff"/>
+</channel>

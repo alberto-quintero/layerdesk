@@ -1,0 +1,15 @@
+#!/bin/sh
+# layerdesk-theme-menu: pick a theme with rofi and apply it (layerdesk-theme-mode <name>).
+# Themes are the files in ~/.config/layerdesk/modes/<name>.sh: add a file, it shows up here.
+# Bound to $mod+Shift+t and to the panel's theme button.
+set -eu
+
+bin="$HOME/.local/bin"
+cur=$("$bin/layerdesk-theme-mode" get)
+themes=$("$bin/layerdesk-theme-mode" list)
+row=$(printf '%s\n' "$themes" | grep -nx "$cur" | cut -d: -f1 || true)
+
+choice=$(printf '%s\n' "$themes" |
+	"$bin/layerdesk-rofi" -dmenu -i -p theme -mesg "current: $cur" -selected-row "$((${row:-1} - 1))") ||
+	exit 0 # Esc
+[ -n "$choice" ] && exec "$bin/layerdesk-theme-mode" "$choice"

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Start picom, except in a VM (no GPU: picom is slow or breaks there).
+# LAYERDESK_PICOM=1 forces it on. Safe to call from i3 exec_always (restarts it).
+pkill -x picom 2>/dev/null || true
+
+in_vm() {
+	if command -v systemd-detect-virt >/dev/null 2>&1; then
+		systemd-detect-virt -q --vm
+	else
+		grep -qiE 'qemu|kvm|vmware|virtualbox|xen|microsoft' /sys/class/dmi/id/sys_vendor 2>/dev/null
+	fi
+}
+
+if [ "${LAYERDESK_PICOM:-0}" != 1 ] && in_vm; then
+	exit 0
+fi
+exec picom --config "$HOME/.config/picom/picom.conf"

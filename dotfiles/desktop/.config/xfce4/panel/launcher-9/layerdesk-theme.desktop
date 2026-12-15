@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Theme
+Comment=Pick a theme (layerdesk)
+Exec=sh -c '"$HOME/.local/bin/layerdesk-theme-menu"'
+Icon=preferences-desktop-theme
+Terminal=false

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Emacs daemon
+Comment=Start emacs --daemon at login (layerdesk)
+Exec=emacs --daemon
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

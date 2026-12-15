@@ -1,0 +1,7 @@
+/* Theme is chosen at launch by layerdesk-rofi (light/dark), not here. */
+configuration {
+  modi: "drun,run,window";
+  show-icons: true;
+  font: "JetBrains Mono 11";
+  drun-display-format: "{name}";
+}

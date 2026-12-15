@@ -1,0 +1,17 @@
+#!/bin/sh
+# layerdesk-rofi [<theme>] [rofi args...]
+# Launch rofi in the current theme, or in the one given as first argument (a name from layerdesk-theme-mode list).
+set -eu
+
+modes="$HOME/.config/layerdesk/modes"
+# Full path: i3's PATH may not include ~/.local/bin (depends on the distro's profile).
+mode=$("$HOME/.local/bin/layerdesk-theme-mode" get)
+if [ -n "${1:-}" ] && [ -f "$modes/$1.sh" ]; then
+	mode=$1
+	shift
+fi
+
+# shellcheck source=/dev/null
+. "$modes/$mode.sh"
+[ $# -gt 0 ] || set -- -show drun
+exec rofi -theme "$ROFI_THEME" "$@"

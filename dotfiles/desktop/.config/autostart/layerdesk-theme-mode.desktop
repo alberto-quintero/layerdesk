@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=layerdesk theme mode
+Comment=Re-apply the saved theme at login (layerdesk)
+Exec=sh -c '"$HOME/.local/bin/layerdesk-theme-mode" apply'
+NoDisplay=true
+# Before the panel, the window manager and any app: they then start already in the saved theme
+# instead of showing the previous one for a moment (the "login flash").
+X-XFCE-Autostart-Phase=Initialization

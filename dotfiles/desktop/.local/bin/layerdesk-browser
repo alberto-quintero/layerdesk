@@ -1,0 +1,11 @@
+#!/bin/sh
+# layerdesk-browser [args...]: run the Chromium-family browser this machine has. One name for the i3
+# key, the web-app launchers and scripts: Void/Arch/Fedora ship "chromium", Debian "chromium",
+# Ubuntu gets Google Chrome from Google's apt repo (its chromium package is a snap).
+for b in chromium chromium-browser google-chrome-stable google-chrome; do
+	if command -v "$b" >/dev/null 2>&1; then
+		exec "$b" "$@"
+	fi
+done
+echo "layerdesk-browser: no Chromium or Chrome found" >&2
+exit 1

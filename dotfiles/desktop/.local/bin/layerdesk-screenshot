@@ -1,0 +1,26 @@
+#!/bin/sh
+# layerdesk-screenshot full|region
+# full:   the whole screen, saved at once.
+# region: a crosshair: press where one corner goes, drag, release at the opposite corner.
+#         Esc cancels (nothing is saved).
+# Files go to the Pictures folder (xdg user dir) as Screenshot_YYYY-MM-DD_HH-MM-SS.png, and a
+# notification says where. Uses xfce4-screenshooter, which works without a compositor.
+mode=${1:-full}
+case $mode in
+full) flag=-f ;;
+region) flag=-r ;;
+*)
+	echo "usage: layerdesk-screenshot full|region" >&2
+	exit 2
+	;;
+esac
+
+dir=$(xdg-user-dir PICTURES 2>/dev/null || true)
+[ -n "$dir" ] || dir=$HOME/Pictures
+mkdir -p "$dir"
+file=$dir/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png
+
+xfce4-screenshooter "$flag" -s "$file" >/dev/null 2>&1 || true
+if [ -s "$file" ] && command -v notify-send >/dev/null 2>&1; then
+	notify-send -t 2500 -i camera-photo "Screenshot saved" "$file" || true
+fi

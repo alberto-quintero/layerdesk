@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Apps
+Comment=Launch an application with rofi (layerdesk)
+Exec=sh -c '"$HOME/.local/bin/layerdesk-rofi"'
+Icon=applications-all
+Terminal=false

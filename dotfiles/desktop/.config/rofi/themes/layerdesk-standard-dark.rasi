@@ -1,0 +1,12 @@
+/* standard-dark (Emacs al-standard-dark): selection = hl-line, accent = keyword cyan. */
+* {
+  bg: #000000;
+  bg-alt: #1c1c1c;
+  fg: #ffffff;
+  muted: #a6a6a6;
+  accent: #00ffff;
+  border: #505050;
+  sel-bg: #334815;
+  sel-fg: #ffffff;
+}
+@import "layerdesk-base.rasi"

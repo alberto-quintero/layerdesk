@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=picom
+Comment=Disabled by layerdesk: i3 starts picom through ~/.local/bin/layerdesk-picom (skipped in VMs)
+Exec=picom
+Hidden=true

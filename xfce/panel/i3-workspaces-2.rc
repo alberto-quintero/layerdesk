@@ -1,0 +1,10 @@
+use_css=true
+normal_color=rgb(0,0,0)
+focused_color=rgb(0,0,0)
+urgent_color=rgb(255,0,0)
+mode_color=rgb(255,0,0)
+visible_color=rgb(0,0,0)
+css=.workspace { padding: 0 6px; }\n.workspace.visible { }\n.workspace.focused { font-weight: bold; box-shadow: inset 0 -2px currentColor; }\n.workspace.urgent { color: #ff6f60; font-weight: bold; }\n.binding-mode { color: #ff6f60; }\n
+strip_workspace_numbers=false
+auto_detect_outputs=false
+output=

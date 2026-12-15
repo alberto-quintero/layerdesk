@@ -1,0 +1,9 @@
+#!/bin/sh
+# Start autotiling (binary/"dwindle" layout for i3): each new window splits the focused window
+# along its longer side. Safe to call from i3 exec_always (restarts it); does nothing when
+# autotiling is not installed. It comes from mise (pinned), which i3 does not have on its PATH,
+# so ask mise where it is.
+pkill -x autotiling 2>/dev/null || true
+bin=$(command -v autotiling 2>/dev/null || "$HOME/.local/bin/mise" which autotiling 2>/dev/null || true)
+[ -n "$bin" ] || exit 0
+exec "$bin"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Google Calendar
+Comment=Google Calendar as a standalone window (Chromium app mode: no tabs, no toolbar)
+Exec=sh -c '"$HOME/.local/bin/layerdesk-browser" --app=https://calendar.google.com/calendar/u/0/r'
+Icon=calendar
+Categories=Network;
+StartupWMClass=calendar.google.com

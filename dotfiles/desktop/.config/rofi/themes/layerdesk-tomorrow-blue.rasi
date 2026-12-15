@@ -1,0 +1,12 @@
+/* tomorrow-blue (Emacs sanityinc-tomorrow-blue): bg-alt = current-line, sel = selection. */
+* {
+  bg: #002451;
+  bg-alt: #00346e;
+  fg: #ffffff;
+  muted: #7285b7;
+  accent: #bbdaff;
+  border: #003f8e;
+  sel-bg: #003f8e;
+  sel-fg: #ffffff;
+}
+@import "layerdesk-base.rasi"

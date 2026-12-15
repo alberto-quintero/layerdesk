@@ -1,0 +1,224 @@
+# $mod = Super (Cmd on Apple keyboards). Mod1 would be Alt.
+set $mod Mod4
+font pango:JetBrains Mono 9
+
+# Keyboard habits (key repeat, caps/ctrl, layouts) are personal: put them in ~/.config/i3/config.d/
+# Emacs daemon: started by ~/.config/autostart/emacs-daemon.desktop (xfce4-session)
+# Compositor: skipped in VMs, see ~/.local/bin/layerdesk-picom
+exec_always --no-startup-id ~/.local/bin/layerdesk-picom
+# Binary-tree ("dwindle") tiling: every new window splits the focused one along its longer side,
+# alternating horizontal/vertical. Needs the autotiling package; a no-op without it.
+exec_always --no-startup-id ~/.local/bin/layerdesk-autotiling
+
+# Configure border style <normal|1pixel|pixel xx|none|pixel>
+default_border pixel 2
+default_floating_border pixel 2
+
+# Hide borders
+hide_edge_borders none
+
+# Use Mouse+$mod to drag floating windows to their wanted position
+floating_modifier $mod
+
+# start a terminal
+bindsym $mod+t exec xfce4-terminal
+
+# Apps and session. XFCE's own global shortcuts are all switched off (xfce4-keyboard-shortcuts.xml
+# ships empty): i3 owns the keyboard, so every key lives in this file.
+bindsym $mod+b exec --no-startup-id ~/.local/bin/layerdesk-browser
+bindsym $mod+f exec --no-startup-id thunar
+bindsym $mod+l exec --no-startup-id xflock4
+# Screenshots go straight to ~/Pictures (see ~/.local/bin/layerdesk-screenshot)
+bindsym $mod+p exec --no-startup-id ~/.local/bin/layerdesk-screenshot full
+bindsym $mod+Shift+p exec --no-startup-id ~/.local/bin/layerdesk-screenshot region
+
+# Web apps ($mod+w, then one key) are a default you can edit: ~/.config/i3/config.d/10-webapps.conf
+
+# kill (close) the focused window
+bindsym $mod+q kill
+bindsym $mod+Shift+q kill
+
+# change focus ($mod+l is the screen lock below, so "up" is on the arrow key only)
+bindsym $mod+j focus left
+bindsym $mod+k focus down
+bindsym $mod+semicolon focus right
+
+# alternatively, you can use the cursor keys:
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+
+# move focused window
+bindsym $mod+Shift+j move left
+bindsym $mod+Shift+k move down
+bindsym $mod+Shift+l move up
+bindsym $mod+Shift+semicolon move right
+
+# alternatively, you can use the cursor keys:
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+
+# split in horizontal orientation
+bindsym $mod+h split h
+
+# split in vertical orientation
+bindsym $mod+v split v
+
+# enter fullscreen mode for the focused container ($mod+f opens the file manager, below)
+bindsym $mod+Shift+f fullscreen toggle
+
+# toggle tiling / floating
+bindsym $mod+Shift+space floating toggle
+
+# focus the parent container
+bindsym $mod+a focus parent
+
+# Define names for default workspaces for which we configure key bindings later on.
+# We use variables to avoid repeating the names in multiple places.
+set $ws1 "1"
+set $ws2 "2"
+set $ws3 "3"
+set $ws4 "4"
+set $ws5 "5"
+set $ws6 "6"
+set $ws7 "7"
+set $ws8 "8"
+set $ws9 "9"
+set $ws10 "10"
+
+# switch to workspace
+bindsym $mod+1 workspace number $ws1
+bindsym $mod+2 workspace number $ws2
+bindsym $mod+3 workspace number $ws3
+bindsym $mod+4 workspace number $ws4
+bindsym $mod+5 workspace number $ws5
+bindsym $mod+6 workspace number $ws6
+bindsym $mod+7 workspace number $ws7
+bindsym $mod+8 workspace number $ws8
+bindsym $mod+9 workspace number $ws9
+bindsym $mod+0 workspace number $ws10
+
+# move focused container to workspace
+bindsym $mod+Shift+1 move container to workspace number $ws1
+bindsym $mod+Shift+2 move container to workspace number $ws2
+bindsym $mod+Shift+3 move container to workspace number $ws3
+bindsym $mod+Shift+4 move container to workspace number $ws4
+bindsym $mod+Shift+5 move container to workspace number $ws5
+bindsym $mod+Shift+6 move container to workspace number $ws6
+bindsym $mod+Shift+7 move container to workspace number $ws7
+bindsym $mod+Shift+8 move container to workspace number $ws8
+bindsym $mod+Shift+9 move container to workspace number $ws9
+bindsym $mod+Shift+0 move container to workspace number $ws10
+
+# reload the configuration file
+bindsym $mod+Shift+c reload
+# restart i3 inplace (preserves your layout/session, can be used to upgrade i3)
+bindsym $mod+Shift+r restart
+# exit i3 (logs you out of your X session)
+# exit through xfce4-session (i3-msg exit would only kill the WM, not the session)
+bindsym $mod+Shift+e exec xfce4-session-logout
+
+# resize window (you can also use the mouse for that)
+mode "resize" {
+        # same bindings, but for the arrow keys
+        bindsym Left resize shrink width 10 px or 10 ppt
+        bindsym Down resize grow height 10 px or 10 ppt
+        bindsym Up resize shrink height 10 px or 10 ppt
+        bindsym Right resize grow width 10 px or 10 ppt
+
+        # back to normal: Enter or Escape or $mod+r
+        bindsym Return mode "default"
+        bindsym Escape mode "default"
+        bindsym $mod+r mode "default"
+}
+
+# class                 border  bground text    indicator child_border
+client.focused          #6272A4 #6272A4 #F8F8F2 #6272A4   #6272A4
+client.focused_inactive #44475A #44475A #F8F8F2 #44475A   #44475A
+client.unfocused        #282A36 #282A36 #BFBFBF #282A36   #282A36
+client.urgent           #44475A #FF5555 #F8F8F2 #FF5555   #FF5555
+client.placeholder      #282A36 #282A36 #F8F8F2 #282A36   #282A36
+
+client.background       #F8F8F2
+
+# No i3bar: the XFCE panel is the bar.
+
+# Launcher: rofi in the current light/dark mode; toggle the mode (GTK, terminal, rofi)
+bindsym $mod+space exec --no-startup-id ~/.local/bin/layerdesk-rofi
+# Same, i3's classic key: works from a Mac VNC/RDP client, where macOS keeps Cmd+Space (Spotlight)
+bindsym $mod+d exec --no-startup-id ~/.local/bin/layerdesk-rofi
+bindsym $mod+Shift+t exec --no-startup-id ~/.local/bin/layerdesk-theme-menu
+
+# Set inner/outer gaps
+gaps inner 5
+gaps outer 5
+
+# Press $mod+Shift+g to enter the gap mode. Choose o or i for modifying outer/inner gaps. 
+# Press one of + / - (in-/decrement for current workspace) or 0 (remove gaps for current workspace). 
+# If you also press Shift with these keys, the change will be global for all workspaces.
+set $mode_gaps Gaps: (o) outer, (i) inner
+set $mode_gaps_outer Outer Gaps: +|-|0 (local), Shift + +|-|0 (global)
+set $mode_gaps_inner Inner Gaps: +|-|0 (local), Shift + +|-|0 (global)
+bindsym $mod+Shift+g mode "$mode_gaps"
+
+mode "$mode_gaps" {
+        bindsym o      mode "$mode_gaps_outer"
+        bindsym i      mode "$mode_gaps_inner"
+        bindsym Return mode "default"
+        bindsym Escape mode "default"
+}
+mode "$mode_gaps_inner" {
+        bindsym plus  gaps inner current plus 5
+        bindsym minus gaps inner current minus 5
+        bindsym 0     gaps inner current set 0
+
+        bindsym Shift+plus  gaps inner all plus 5
+        bindsym Shift+minus gaps inner all minus 5
+        bindsym Shift+0     gaps inner all set 0
+
+        bindsym Return mode "default"
+        bindsym Escape mode "default"
+}
+mode "$mode_gaps_outer" {
+        bindsym plus  gaps outer current plus 5
+        bindsym minus gaps outer current minus 5
+        bindsym 0     gaps outer current set 0
+
+        bindsym Shift+plus  gaps outer all plus 5
+        bindsym Shift+minus gaps outer all minus 5
+        bindsym Shift+0     gaps outer all set 0
+
+        bindsym Return mode "default"
+        bindsym Escape mode "default"
+}
+
+bindsym $mod+r mode "resize"
+
+# === XFCE integration ===
+for_window [class="Xfce4-panel"] floating enable, border none
+for_window [class="Xfce4-notifyd"] floating enable, border none
+no_focus [class="Xfce4-notifyd"]
+for_window [class="Xfce4-appfinder"] floating enable
+for_window [class="Xfce4-settings-manager"] floating enable
+for_window [class="Xfce4-power-manager-settings"] floating enable
+for_window [class="Wrapper-2.0"] floating enable
+for_window [title="^Logout|^Log Out"] floating enable
+# >>> Avoid tiling for dialogs and popups
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="bubble"] floating enable
+for_window [window_role="task_dialog"] floating enable
+for_window [window_role="Preferences"] floating enable
+for_window [window_role="About"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [window_type="menu"] floating enable
+for_window [instance="__scratchpad"] floating enable
+# Chromium/Chrome app-mode windows (the web apps, $mod+w) have the role "pop-up" too, but are real
+# windows: tile them. Their instance is the site (www.youtube.com); the browser itself and its real
+# popups use the browser's own name, so those stay as the rules above decide.
+for_window [class="^(Chromium|Google-chrome)$" window_role="pop-up" instance="^(?!(chromium|chromium-browser|google-chrome)$)"] floating disable
+
+# Personal / machine-specific additions (not in the repo): ~/.config/i3/config.d/*.conf
+include ~/.config/i3/config.d/*.conf

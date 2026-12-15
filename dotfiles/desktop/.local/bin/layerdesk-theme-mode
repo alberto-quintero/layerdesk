@@ -1,0 +1,89 @@
+#!/bin/sh
+# layerdesk-theme-mode [get|list|<theme>|next|apply]   (picker: layerdesk-theme-menu)
+# Switches GTK theme, icons, wallpaper and xfce4-terminal colours live (xfconf), and the rofi
+# theme (read by layerdesk-rofi). Themes are files in ~/.config/layerdesk/modes/<name>.sh.
+# next:  the following theme in the list (wraps), like al/next-theme in Emacs.
+# apply: re-apply the saved theme (run at login, so the saved theme always wins over xfconf files).
+# The saved theme persists in $XDG_STATE_HOME/layerdesk/theme; missing or unknown -> the default.
+set -eu
+
+modes="$HOME/.config/layerdesk/modes"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/layerdesk/theme"
+default=standard-dark
+cur=$(cat "$state" 2>/dev/null || true)
+[ -n "$cur" ] && [ -f "$modes/$cur.sh" ] || cur=$default
+
+case "${1:-get}" in
+get)
+	echo "$cur"
+	exit 0
+	;;
+list)
+	for f in "$modes"/*.sh; do
+		[ -f "$f" ] && basename "$f" .sh
+	done
+	exit 0
+	;;
+next)
+	# the line after the current one; empty when current is last -> wrap to the first
+	new=$("$0" list | awk -v c="$cur" 'found { print; exit } $0 == c { found = 1 }')
+	[ -n "$new" ] || new=$("$0" list | head -n 1)
+	;;
+apply)
+	new=$cur
+	notify=0
+	;;
+*) new=$1 ;;
+esac
+[ -f "$modes/$new.sh" ] || {
+	echo "layerdesk-theme-mode: unknown mode '$new' (see $modes)" >&2
+	exit 1
+}
+
+# shellcheck source=/dev/null
+. "$modes/$new.sh"
+
+# Set an xfconf property, creating it with the given type if missing.
+xq() {
+	xfconf-query -c "$1" -p "$2" -s "$3" 2>/dev/null ||
+		xfconf-query -c "$1" -p "$2" -n -t "$4" -s "$3"
+}
+
+xq xsettings /Net/ThemeName "$GTK_THEME" string
+xq xsettings /Net/IconThemeName "$ICON_THEME" string
+xq xfce4-terminal /color-use-theme false bool
+xq xfce4-terminal /color-foreground "$TERM_FG" string
+xq xfce4-terminal /color-background "$TERM_BG" string
+xq xfce4-terminal /color-cursor "$TERM_FG" string
+xq xfce4-terminal /color-palette "$TERM_PALETTE" string
+
+# Wallpaper (WALLPAPER in the theme file): feh paints the X root window; nothing else draws a
+# desktop here (no xfdesktop). Skipped without feh, without an X display, or if the file is missing.
+if [ -n "${WALLPAPER:-}" ] && [ -f "$WALLPAPER" ] && [ -n "${DISPLAY:-}" ] && command -v feh >/dev/null 2>&1; then
+	feh --no-fehbg --bg-fill "$WALLPAPER" || true
+fi
+# xfce4-screensaver paints its lock screen from xfce4-desktop's backdrop setting (xfdesktop itself
+# is not running): same picture there, so the lock screen follows the theme. 5 = zoomed.
+if [ -n "${WALLPAPER:-}" ] && [ -f "$WALLPAPER" ]; then
+	xq xfce4-desktop /backdrop/screen0/monitor0/workspace0/last-image "$WALLPAPER" string
+	xq xfce4-desktop /backdrop/screen0/monitor0/workspace0/image-style 5 int
+fi
+
+# Optional per-theme panel CSS (PANEL_CSS in the theme file, GTK CSS scoped to .xfce4-panel).
+# gtk.css only imports layerdesk-panel.css (any other rules of yours in gtk.css stay). GTK reads it
+# when an app starts, so restart the panel, but only when the CSS actually changed.
+css_dir="$HOME/.config/gtk-3.0"
+mkdir -p "$css_dir"
+grep -qs 'layerdesk-panel.css' "$css_dir/gtk.css" || printf '@import url("layerdesk-panel.css");\n' >>"$css_dir/gtk.css"
+if [ "$(cat "$css_dir/layerdesk-panel.css" 2>/dev/null || true)" != "${PANEL_CSS:-}" ]; then
+	printf '%s\n' "${PANEL_CSS:-}" >"$css_dir/layerdesk-panel.css"
+	if pgrep -u "$(id -u)" -x xfce4-panel >/dev/null 2>&1; then
+		xfce4-panel -r >/dev/null 2>&1 || true
+	fi
+fi
+
+mkdir -p "$(dirname "$state")"
+echo "$new" >"$state"
+if [ "${notify:-1}" = 1 ] && command -v notify-send >/dev/null; then
+	notify-send -t 1500 "layerdesk-theme-mode" "$new" || true
+fi
