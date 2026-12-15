@@ -83,6 +83,9 @@ Each release is built by GitHub Actions from its tag and carries a build-provena
 gh attestation verify layerdesk-<version>.tar.gz --repo alberto-quintero/layerdesk
 ```
 
+`SHA256SUMS` is the list of hashes the attestation was built from, so it is not itself an attested file: check
+it with `sha256sum -c SHA256SUMS`.
+
 `install.sh` itself checks the tarball against its `.sha256`. See [SECURITY.md](SECURITY.md).
 
 ## Contributing

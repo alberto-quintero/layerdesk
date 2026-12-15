@@ -12,7 +12,7 @@
 #   layerdesk-<ver>.tar.gz.sha256   "<sha256>  <file>"; install.sh checks the download against it
 #   install.sh                      the installer with <ver> stamped in (what users curl)
 #   SHA256SUMS                      checksums of the three files above (CI attests them; sign it for local builds)
-#   RELEASE_NOTES.md                the tag message
+#   RELEASE_NOTES.md                the tag message (subject and body, no signature)
 #
 # Env: REQUIRE_MAIN=1  refuse a tag whose commit is not reachable from origin/main (CI sets it)
 set -euo pipefail
@@ -82,7 +82,8 @@ sh -n "$out/install.sh"
 grep -q "VERSION=\"$ver\"" "$out/install.sh" || die "stamping failed"
 
 (cd "$out" && sha256 "$tarball" "$tarball.sha256" install.sh >SHA256SUMS)
-git for-each-ref --format='%(contents)' "refs/tags/$tag" >"$out/RELEASE_NOTES.md"
+# subject + body only: %(contents) would also include the PGP block of a signed tag
+git for-each-ref --format='%(contents:subject)%0a%0a%(contents:body)' "refs/tags/$tag" >"$out/RELEASE_NOTES.md"
 
 say "release files in $out:"
 for f in "$tarball" "$tarball.sha256" install.sh SHA256SUMS RELEASE_NOTES.md; do
