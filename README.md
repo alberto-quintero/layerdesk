@@ -90,6 +90,22 @@ gh attestation verify layerdesk-<version>.tar.gz --repo alberto-quintero/layerde
 See [CONTRIBUTING.md](CONTRIBUTING.md): `tools/check.sh` is the gate for a pull request. Releases are
 described in [docs/releasing.md](docs/releasing.md).
 
+## Disclaimer
+
+**How this is made.** This repository is built with heavy use of AI. The decisions and the design are
+mine (what it does, what it leaves alone, how it undoes itself); the execution, meaning the code, the tests,
+the CI and the docs, is written entirely by an AI assistant under my direction. I review the
+results and test installs in virtual machines, but read the scripts before you run them, as you should with
+any installer. Pull requests are welcome, and AI-assisted ones are fine; you are responsible for what you submit.
+
+**No warranty.** It changes files in your home directory and installs system packages and services with
+`sudo`. It is provided as is, without warranty of any kind (see [LICENSE](LICENSE)). It backs up what it
+replaces and `setup.sh --uninstall` reverses it, but keep your own backups.
+
+**Not affiliated.** This is an independent personal project, not affiliated with or endorsed by Void Linux,
+Arch Linux, Fedora, Ubuntu, XFCE, i3 or any other project it configures or installs. Packages come from your
+distribution's own repositories.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Bundled fonts keep their own licenses: [THIRD-PARTY.md](THIRD-PARTY.md).
