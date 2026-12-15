@@ -259,7 +259,10 @@ prune_stale_links() {
 		dir="$HOME${rel:+/$rel}"
 		[ -d "$dir" ] || continue
 		for l in "$dir"/* "$dir"/.[!.]*; do
-			[ -L "$l" ] && [ ! -e "$l" ] || continue
+			# a broken link only: skip anything that is not a link, or whose target exists
+			if [ ! -L "$l" ] || [ -e "$l" ]; then
+				continue
+			fi
 			case $(readlink "$l") in
 			"$tree"/*)
 				log "removing stale link $l"
