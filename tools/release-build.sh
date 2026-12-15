@@ -63,9 +63,9 @@ tar -tzf "$out/$tarball" >"$list"
 for must in layerdesk/install.sh layerdesk/setup.sh layerdesk/LICENSE layerdesk/THIRD-PARTY.md layerdesk/seed/desktop/.config/i3/config.d/10-webapps.conf; do
   grep -qx "$must" "$list" || die "tarball is missing $must"
 done
-if grep -E -i -q '^layerdesk/(test|tools|\.github|\.git)(/|$)|monaco|\.DS_Store|\.layerdesk-bak\.' "$list"; then
+if grep -E -i -q '^layerdesk/(test|tools|images|\.github|\.git)(/|$)|monaco|\.DS_Store|\.layerdesk-bak\.' "$list"; then
   die "tarball contains files that must not ship:
-$(grep -E -i '^layerdesk/(test|tools|\.github|\.git)(/|$)|monaco|\.DS_Store|\.layerdesk-bak\.' "$list" | head)"
+$(grep -E -i '^layerdesk/(test|tools|images|\.github|\.git)(/|$)|monaco|\.DS_Store|\.layerdesk-bak\.' "$list" | head)"
 fi
 
 sha256() {

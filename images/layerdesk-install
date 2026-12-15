@@ -1,0 +1,251 @@
+#!/bin/sh
+# layerdesk-install: install Void Linux (glibc, x86_64, UEFI) on a whole disk, with layerdesk unpacked and
+# ready to run. It is the installer on the layerdesk ISO; it does the same as the Void handbook's chroot
+# install, with a few questions.
+#
+#   layerdesk-install                       asks for everything
+#   layerdesk-install --disk /dev/sda --wipe-confirm /dev/sda --user al --hostname void \
+#                     --password-file /root/pw [--ssh-key-file k.pub] [--expire-password] ...
+#
+# *** IT ERASES THE WHOLE DISK. *** Run it as root, from the live ISO, with a network connection: the
+# system's packages come from Void's own repository (main only, no nonfree), at install time.
+# It installs the desktop LAYER later: log in and run   sh ~/.local/share/layerdesk/setup.sh
+#
+# No warranty, not affiliated with Void Linux (see the README of the project).
+set -eu
+
+REPO=${LAYERDESK_VOID_REPO:-https://repo-default.voidlinux.org/current}
+BUNDLE_DIR=${LAYERDESK_BUNDLE_DIR:-/usr/share/layerdesk}
+
+DISK='' CONFIRM='' HOSTNAME_NEW='' USERNAME='' PASSWORD_FILE='' SSH_KEY_FILE=''
+TIMEZONE='' KEYMAP='' LOCALE=''
+EXPIRE=0
+
+log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+die() {
+	printf 'xx %s\n' "$*" >&2
+	exit 1
+}
+usage() {
+	awk 'NR>1 && /^#/ {sub(/^# ?/,""); print; next} NR>1 {exit}' "$0"
+	exit "${1:-0}"
+}
+
+while [ $# -gt 0 ]; do
+	case $1 in
+	--disk) DISK=${2:?--disk needs a value}; shift 2 ;;
+	--wipe-confirm) CONFIRM=${2:?--wipe-confirm needs a value}; shift 2 ;;
+	--hostname) HOSTNAME_NEW=${2:?--hostname needs a value}; shift 2 ;;
+	--user) USERNAME=${2:?--user needs a value}; shift 2 ;;
+	--password-file) PASSWORD_FILE=${2:?--password-file needs a value}; shift 2 ;;
+	--ssh-key-file) SSH_KEY_FILE=${2:?--ssh-key-file needs a value}; shift 2 ;;
+	--timezone) TIMEZONE=${2:?--timezone needs a value}; shift 2 ;;
+	--keymap) KEYMAP=${2:?--keymap needs a value}; shift 2 ;;
+	--locale) LOCALE=${2:?--locale needs a value}; shift 2 ;;
+	--expire-password) EXPIRE=1; shift ;;
+	-h | --help) usage 0 ;;
+	*) echo "unknown option: $1" >&2; usage 2 ;;
+	esac
+done
+
+[ "$(id -u)" -eq 0 ] || die "run as root (on the live ISO: login root, password voidlinux)"
+[ -d /sys/firmware/efi ] || die "not booted in UEFI mode: only UEFI is supported"
+for c in sfdisk mkfs.vfat mkfs.ext4 xbps-install chroot blkid lsblk wipefs; do
+	command -v "$c" >/dev/null 2>&1 || die "missing command: $c (run this from the layerdesk/Void live ISO)"
+done
+
+trap 'stty echo 2>/dev/null || true' EXIT
+
+# ask VAR "question" "default": keeps a value that was given as an option
+ask() {
+	eval "cur=\${$1}"
+	if [ -n "$cur" ]; then return 0; fi
+	if [ -n "${3:-}" ]; then printf '%s [%s]: ' "$2" "$3"; else printf '%s: ' "$2"; fi
+	read -r ans || die "no input (use the options for a non-interactive install)"
+	[ -n "$ans" ] || ans=${3:-}
+	[ -n "$ans" ] || die "$2: a value is required"
+	eval "$1=\$ans"
+}
+
+# --- disk ----------------------------------------------------------------------------------------
+if [ -z "$DISK" ]; then
+	echo "Disks:"
+	lsblk -d -o NAME,SIZE,MODEL,TRAN -e 7,11 2>/dev/null || lsblk -d
+	echo
+fi
+ask DISK "Install on which disk (the WHOLE disk is erased), e.g. /dev/sda"
+[ -b "$DISK" ] || die "$DISK is not a block device"
+if [ "$(lsblk -no TYPE "$DISK" 2>/dev/null | head -n 1)" != disk ]; then
+	die "$DISK is not a whole disk"
+fi
+if lsblk -no MOUNTPOINTS "$DISK" 2>/dev/null | grep -q .; then
+	die "$DISK (or a partition on it) is mounted: is it the disk this ISO booted from?"
+fi
+case $DISK in
+*nvme* | *mmcblk*) P="${DISK}p" ;;
+*) P=$DISK ;;
+esac
+
+# --- questions -----------------------------------------------------------------------------------
+ask HOSTNAME_NEW "Hostname" layerdesk
+ask USERNAME "Your username" "$USERNAME"
+case $USERNAME in
+root | '' | *[!a-z0-9_-]* | [!a-z_]*) die "username: lowercase letters, digits, - and _, starting with a letter" ;;
+esac
+case $HOSTNAME_NEW in
+*[!A-Za-z0-9-]* | '') die "hostname: letters, digits and - only" ;;
+esac
+ask TIMEZONE "Timezone (a name under /usr/share/zoneinfo)" UTC
+ask KEYMAP "Console keymap" us
+ask LOCALE "Locale" en_US.UTF-8
+[ -e "/usr/share/zoneinfo/$TIMEZONE" ] || die "unknown timezone: $TIMEZONE"
+
+if [ -n "$PASSWORD_FILE" ]; then
+	[ -r "$PASSWORD_FILE" ] || die "cannot read $PASSWORD_FILE"
+	PASSWORD=$(head -n 1 "$PASSWORD_FILE")
+else
+	stty -echo 2>/dev/null || true
+	printf 'Password for %s: ' "$USERNAME"
+	read -r PASSWORD || true
+	printf '\nAgain: '
+	read -r again || true
+	printf '\n'
+	stty echo 2>/dev/null || true
+	[ "$PASSWORD" = "$again" ] || die "the passwords differ"
+fi
+[ -n "$PASSWORD" ] || die "an empty password is not allowed"
+SSH_PUBKEY=
+if [ -n "$SSH_KEY_FILE" ]; then
+	[ -r "$SSH_KEY_FILE" ] || die "cannot read $SSH_KEY_FILE"
+	SSH_PUBKEY=$(head -n 1 "$SSH_KEY_FILE")
+fi
+
+# --- the confirmation: typing the disk name is the safety, there is no 'y' ------------------------
+echo
+echo "About to ERASE $DISK ($(lsblk -dno SIZE,MODEL "$DISK" 2>/dev/null | sed 's/  */ /g')) and install Void Linux:"
+echo "  hostname $HOSTNAME_NEW, user $USERNAME, timezone $TIMEZONE, keymap $KEYMAP, locale $LOCALE"
+if [ -z "$CONFIRM" ]; then
+	printf 'Type %s to continue: ' "$DISK"
+	read -r CONFIRM || die "no input"
+fi
+[ "$CONFIRM" = "$DISK" ] || die "not confirmed: nothing was changed"
+
+# --- partition, format, mount --------------------------------------------------------------------
+log "partitioning $DISK (GPT: 512M EFI + root)"
+umount -R /mnt 2>/dev/null || true
+wipefs -a "$DISK" >/dev/null
+sfdisk -q "$DISK" <<EOF
+label: gpt
+size=512MiB, type=uefi, name=EFI
+type=linux, name=void
+EOF
+sleep 2
+mkfs.vfat -F32 -n EFI "${P}1" >/dev/null
+mkfs.ext4 -q -F -L void "${P}2"
+mount "${P}2" /mnt
+mkdir -p /mnt/boot/efi
+mount "${P}1" /mnt/boot/efi
+
+# --- the base system, from Void's own repository ---------------------------------------------------
+log "installing the base system from $REPO (needs a network connection)"
+xbps-install -Syu xbps >/dev/null # the live ISO's xbps can be older than the repository data
+mkdir -p /mnt/var/db/xbps/keys
+cp /var/db/xbps/keys/* /mnt/var/db/xbps/keys/
+XBPS_ARCH=x86_64 xbps-install -Sy -r /mnt -R "$REPO" base-system grub-x86_64-efi sudo curl
+
+log "writing fstab"
+root_uuid=$(blkid -s UUID -o value "${P}2")
+efi_uuid=$(blkid -s UUID -o value "${P}1")
+cat >/mnt/etc/fstab <<EOF
+UUID=$root_uuid / ext4 defaults,noatime 0 1
+UUID=$efi_uuid /boot/efi vfat defaults,umask=0077 0 2
+tmpfs /tmp tmpfs defaults,nosuid,nodev 0 0
+EOF
+
+for d in dev proc sys; do
+	mount --rbind "/$d" "/mnt/$d"
+	mount --make-rslave "/mnt/$d"
+done
+cp /etc/resolv.conf /mnt/etc/resolv.conf
+
+log "configuring the new system"
+chroot /mnt env NEW_HOSTNAME="$HOSTNAME_NEW" USERNAME="$USERNAME" USER_PASSWORD="$PASSWORD" \
+	SSH_PUBKEY="$SSH_PUBKEY" TIMEZONE="$TIMEZONE" KEYMAP="$KEYMAP" LOCALE="$LOCALE" EXPIRE="$EXPIRE" \
+	/bin/sh -eu <<'CHROOT'
+chown root:root /
+chmod 755 /
+echo "$NEW_HOSTNAME" >/etc/hostname
+ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
+printf '\nKEYMAP="%s"\nHARDWARECLOCK="UTC"\n' "$KEYMAP" >>/etc/rc.conf
+sed -i "s/^#\($LOCALE\)/\1/" /etc/default/libc-locales
+echo "LANG=$LOCALE" >/etc/locale.conf
+xbps-reconfigure -f glibc-locales >/dev/null
+
+useradd -m -G wheel,audio,video,input -s /bin/bash "$USERNAME"
+# -c SHA512: without it Void's chpasswd defers to PAM, whose chpasswd stack is pam_permit:
+# it exits 0 and stores nothing (the account stays locked with '!').
+echo "$USERNAME:$USER_PASSWORD" | chpasswd -c SHA512
+case $(getent shadow "$USERNAME" | cut -d: -f2) in
+'$6$'*) ;;
+*)
+	echo "the password for $USERNAME was not stored" >&2
+	exit 1
+	;;
+esac
+if [ "$EXPIRE" = 1 ]; then
+	chage -d 0 "$USERNAME" # forces a new password at the first console login
+fi
+passwd -l root >/dev/null
+echo '%wheel ALL=(ALL:ALL) ALL' >/etc/sudoers.d/wheel
+chmod 440 /etc/sudoers.d/wheel
+
+# sshd stays OFF unless you gave a key: then it is on, keys only.
+if [ -n "$SSH_PUBKEY" ]; then
+	install -d -m 700 -o "$USERNAME" -g "$USERNAME" "/home/$USERNAME/.ssh"
+	echo "$SSH_PUBKEY" >"/home/$USERNAME/.ssh/authorized_keys"
+	chown "$USERNAME:$USERNAME" "/home/$USERNAME/.ssh/authorized_keys"
+	chmod 600 "/home/$USERNAME/.ssh/authorized_keys"
+	printf '\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' >>/etc/ssh/sshd_config
+	ln -sf /etc/sv/sshd /etc/runit/runsvdir/default/
+fi
+ln -sf /etc/sv/dhcpcd /etc/runit/runsvdir/default/
+
+# --removable: boots from EFI/BOOT/BOOTX64.EFI without an NVRAM entry (VMs, odd firmware).
+grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=void --removable
+xbps-reconfigure -fa >/dev/null
+CHROOT
+
+# --- layerdesk, unpacked where its installer expects it ---------------------------------------------
+bundle=
+for f in "$BUNDLE_DIR"/layerdesk-*.tar.gz; do
+	if [ -f "$f" ]; then bundle=$f; fi
+done
+home="/mnt/home/$USERNAME"
+if [ -n "$bundle" ]; then
+	log "unpacking $(basename "$bundle") into ~/.local/share/layerdesk"
+	mkdir -p "$home/.local/share/layerdesk"
+	tar -xzf "$bundle" --strip-components=1 -C "$home/.local/share/layerdesk"
+	chroot /mnt chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.local"
+	cat >/mnt/etc/motd <<EOF
+
+  layerdesk is unpacked. To install the XFCE + i3 desktop (needs a network connection):
+
+      sh ~/.local/share/layerdesk/setup.sh
+
+  Then reboot. Remove this notice afterwards: sudo rm /etc/motd
+
+EOF
+else
+	log "no layerdesk bundle on this ISO: after the first login run the one-liner from the project README"
+fi
+
+log "cleaning the package cache"
+# the downloaded .xbps files are only needed once; dropping them keeps the install (and a VM image of it) small
+rm -f /mnt/var/cache/xbps/*.xbps /mnt/var/cache/xbps/*.sig2 /mnt/var/cache/xbps/*.sig
+fstrim /mnt 2>/dev/null || true
+fstrim /mnt/boot/efi 2>/dev/null || true
+
+log "unmounting"
+sync
+umount -R /mnt
+log "done: remove the install media and reboot"

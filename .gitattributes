@@ -1,6 +1,7 @@
 # Release tarballs are made with `git archive`: leave out what users do not need.
 /test/            export-ignore
 /tools/           export-ignore
+/images/          export-ignore
 /.github/         export-ignore
 /.gitattributes   export-ignore
 /.gitignore       export-ignore

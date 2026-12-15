@@ -30,6 +30,9 @@ first install also saves a tarball of your existing configs.
 | FreeBSD           | later     | later                                 |
 | macOS             | later     | n/a                                   |
 
+No Linux installed yet? There is an installer ISO and a ready-made VM image for Void Linux:
+see [docs/images.md](docs/images.md).
+
 ## Making it yours
 
 Nothing personal is overwritten on updates. Your own settings go in the hooks:
@@ -55,6 +58,7 @@ launchers; updates never bring them back or overwrite your changes.
 | `fonts/`, `wallpapers/` | bundled fonts (own licenses, see [THIRD-PARTY.md](THIRD-PARTY.md)); generated wallpapers |
 | `test/` | `install-test.sh` and `uninstall-test.sh` (the second needs root: run it in a container) |
 | `tools/` | `check.sh` (every gate, also run by CI), `release-build.sh` (what the release workflow runs) |
+| `images/` | `layerdesk-install`, the installer that ships on the ISO (not part of the release tarball) |
 | `.github/` | CI, release workflow, issue and PR templates, CODEOWNERS |
 
 ## Tool versions (mise)
