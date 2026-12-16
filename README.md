@@ -30,12 +30,12 @@ first install also saves a tarball of your existing configs.
 | FreeBSD           | later     | later                                 |
 | macOS             | later     | n/a                                   |
 
-No Linux installed yet? There is an installer ISO and a VM image for Void Linux. They are **installers**: you
-boot or install them, and at the first boot the machine downloads and installs the desktop and its packages by
-itself (about 5 to 10 minutes, with a progress screen), then reboots into a working desktop. The VM image logs
-in as `layerdesk` / `layerdesk` with an expired password, so the login screen asks for a new one; on the ISO you
-choose your own user. Details, verification and options: [docs/images.md](docs/images.md). If you do not want an
-installer, use the script above on the system you already have.
+No Linux installed yet? There is an installer ISO for Void Linux. It is an **installer**, not a finished
+desktop: you boot it and install Void on a disk (a computer or a VM), and at the first boot the machine
+downloads and installs the desktop and its packages by itself (about 5 to 10 minutes, with a progress screen),
+then reboots into a working desktop where you log in with the user you chose. Details, verification and
+options: [docs/images.md](docs/images.md). If you do not want an installer, use the script above on the
+system you already have.
 
 ## Making it yours
 
