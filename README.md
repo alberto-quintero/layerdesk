@@ -1,5 +1,7 @@
 # layerdesk
 
+<p align="center"><img src="docs/img/layerdesk-banner.png" alt="layerdesk: XFCE + i3, one command" width="640"></p>
+
 A small, keyboard-driven Linux desktop laid over a stock install: XFCE with the i3 tiling window
 manager, zsh + starship, Emacs as a daemon, a pinned set of dev tools (terraform, aws-cli, neovim,
 fzf, opencode), Chromium with Bitwarden, three matching colour themes. One command installs it,

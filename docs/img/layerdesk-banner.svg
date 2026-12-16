@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <radialGradient id="glow" cx="0.28" cy="0.5" r="0.7"><stop offset="0" stop-color="#3b3f5c"/><stop offset="1" stop-color="#1b1c26"/></radialGradient>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6272A4"/><stop offset="1" stop-color="#44475A"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#BD93F9"/><stop offset="1" stop-color="#7C5FD3"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8BE9FD"/><stop offset="1" stop-color="#50B8E0"/></linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+  <g transform="translate(110,70) scale(0.95)" stroke-linejoin="round" stroke-width="22">
+    <polygon points="256,324 440,396 256,468 72,396" fill="url(#g1)" stroke="url(#g1)"/>
+    <polygon points="256,224 440,296 256,368 72,296" fill="url(#g2)" stroke="url(#g2)" fill-opacity="0.92" stroke-opacity="0.92"/>
+    <polygon points="256,124 440,196 256,268 72,196" fill="url(#g3)" stroke="url(#g3)"/>
+    <polygon points="256,162 332,196 256,230 180,196" fill="#282A36" fill-opacity="0.55" stroke="none"/>
+  </g>
+  <text x="640" y="345" font-family="Menlo, 'DejaVu Sans Mono', monospace" font-size="104" font-weight="700" fill="#F8F8F2">layerdesk</text>
+  <text x="644" y="413" font-family="Menlo, 'DejaVu Sans Mono', monospace" font-size="34" fill="#8BE9FD">XFCE + i3, one command</text>
+</svg>
