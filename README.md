@@ -30,8 +30,12 @@ first install also saves a tarball of your existing configs.
 | FreeBSD           | later     | later                                 |
 | macOS             | later     | n/a                                   |
 
-No Linux installed yet? There is an installer ISO and a ready-made VM image for Void Linux:
-see [docs/images.md](docs/images.md).
+No Linux installed yet? There is an installer ISO and a VM image for Void Linux. They are **installers**: you
+boot or install them, and at the first boot the machine downloads and installs the desktop and its packages by
+itself (about 5 to 10 minutes, with a progress screen), then reboots into a working desktop. The VM image logs
+in as `layerdesk` / `layerdesk` with an expired password, so the login screen asks for a new one; on the ISO you
+choose your own user. Details, verification and options: [docs/images.md](docs/images.md). If you do not want an
+installer, use the script above on the system you already have.
 
 ## Making it yours
 
@@ -58,7 +62,7 @@ launchers; updates never bring them back or overwrite your changes.
 | `fonts/`, `wallpapers/` | bundled fonts (own licenses, see [THIRD-PARTY.md](THIRD-PARTY.md)); generated wallpapers |
 | `test/` | `install-test.sh` and `uninstall-test.sh` (the second needs root: run it in a container) |
 | `tools/` | `check.sh` (every gate, also run by CI), `release-build.sh` (what the release workflow runs) |
-| `images/` | `layerdesk-install`, the installer that ships on the ISO (not part of the release tarball) |
+| `images/` | `layerdesk-install` and `layerdesk-firstboot`: the installer on the ISO and the script that installs the desktop at the first boot (not part of the release tarball) |
 | `.github/` | CI, release workflow, issue and PR templates, CODEOWNERS |
 
 ## Tool versions (mise)

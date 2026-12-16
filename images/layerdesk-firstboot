@@ -1,0 +1,184 @@
+#!/bin/sh
+# layerdesk-firstboot: runs ONCE, at the first boot of a layerdesk image that was installed with
+# `layerdesk-install --firstboot-setup`. It is started by a runit service (layerdesk-firstboot) as root and:
+#   1. waits for the network,
+#   2. runs  sh ~/.local/share/layerdesk/setup.sh  as the image's user (a temporary sudo rule lets it
+#      install packages without a password; the rule is removed when it ends, whatever the result),
+#   3. reboots into the desktop (the login screen needs that reboot the first time).
+# All of it is shown on the first console (tty1) as a progress screen; the full output goes to
+# /var/log/layerdesk-firstboot.log. If anything fails it stops, says why, and gives you a normal login
+# prompt on that console: the image is then simply a thin one, and you can run setup.sh yourself.
+#
+# The password expiry that the installer was asked for (--expire-password) is applied at the END, so the
+# setup itself never runs as a user whose password has expired.
+#
+# No warranty, not affiliated with Void Linux (see the README of the project).
+set -u
+
+CONF=/var/lib/layerdesk/firstboot.conf
+LOG=/var/log/layerdesk-firstboot.log
+DONE=/var/lib/layerdesk/firstboot.finished
+# sudo reads sudoers.d in name order and the LAST matching rule wins: this must sort after `wheel` (which asks
+# for a password), hence the zz-.
+SUDOERS=/etc/sudoers.d/zz-layerdesk-firstboot
+SVDIR=/etc/runit/runsvdir/default
+TTY=${LAYERDESK_FIRSTBOOT_TTY:-/dev/tty1}
+CHECK_URL=${LAYERDESK_FIRSTBOOT_CHECK_URL:-https://repo-default.voidlinux.org/}
+
+# The service restarts this script if it exits, so once it has finished it just waits to be stopped.
+if [ -f "$DONE" ]; then exec sleep 86400; fi
+
+# shellcheck source=/dev/null
+. "$CONF" || exit 1 # sets LD_USER (the user) and LD_EXPIRE (1 = expire the password at the end)
+: "${LD_USER:?}" "${LD_EXPIRE:=0}"
+LD_HOME=$(getent passwd "$LD_USER" | cut -d: -f6)
+[ -d "$LD_HOME" ] || exit 1
+
+exec >"$TTY" 2>&1
+: >>"$LOG"
+trap 'rm -f "$SUDOERS"' EXIT
+
+ESC=$(printf '\033')
+B="${ESC}[1m" G="${ESC}[32m" Y="${ESC}[33m" R="${ESC}[31m" D="${ESC}[2m" N="${ESC}[0m"
+
+size=$(stty size <"$TTY" 2>/dev/null || echo "25 80")
+rows=${size% *}
+cols=${size#* }
+if [ "$rows" -lt 14 ] 2>/dev/null; then rows=25; fi
+if [ "$cols" -lt 40 ] 2>/dev/null; then cols=80; fi
+tailn=$((rows - 14))
+if [ "$tailn" -lt 2 ]; then tailn=2; fi
+
+# the step list: todo | run | ok | fail
+S_NET=todo S_INST=todo S_BOOT=todo
+NOW="starting"
+HEADLINE="layerdesk is setting up this machine"
+FOOT="This takes about 5 to 10 minutes. Please do not power off."
+T0=$(date +%s)
+
+mark() {
+	case $1 in
+	todo) printf '[ ]' ;;
+	run) printf '%s[>]%s' "$Y" "$N" ;;
+	ok) printf '%s[x]%s' "$G" "$N" ;;
+	fail) printf '%s[!]%s' "$R" "$N" ;;
+	esac
+}
+row() { printf '%s%s[K\n' "$1" "$ESC"; }
+
+# the log without colour codes, carriage returns and empty lines
+clean_log() {
+	tail -n "${1:-300}" "$LOG" 2>/dev/null | tr -d '\r' | sed "s/${ESC}\[[0-9;?]*[A-Za-z]//g" | grep -v '^[[:space:]]*$'
+}
+
+# what the screen shows: the same without xbps' per-file download and signature lines (they stay in the log)
+screen_log() { clean_log 3000 | grep -v -E '\.xbps(\.sig2)?: |verifying RSA signature'; }
+
+draw() {
+	el=$(($(date +%s) - T0))
+	printf '%s[H' "$ESC"
+	row ""
+	row "  ${B}${HEADLINE}${N}"
+	row "  ${D}$(printf '%*s' "${#HEADLINE}" '' | tr ' ' '-')${N}"
+	row ""
+	row "   $(mark "$S_NET")  1. Waiting for the network"
+	row "   $(mark "$S_INST")  2. Installing the desktop (XFCE + i3) from the Void repository"
+	row "   $(mark "$S_BOOT")  3. Rebooting into the desktop"
+	row ""
+	row "  Now: $(printf '%s' "$NOW" | cut -c1-$((cols - 10)))"
+	row "  Elapsed: $(printf '%02d:%02d' $((el / 60)) $((el % 60)))   ${D}${FOOT}${N}"
+	row ""
+	row "  ${D}Latest output (full log: ${LOG}):${N}"
+	shown=$(screen_log | tail -n "$tailn" | cut -c1-$((cols - 4)))
+	if [ -n "$shown" ]; then printf '%s\n' "$shown" | while IFS= read -r l; do row "   ${D}${l}${N}"; done; fi
+	i=$(printf '%s' "$shown" | grep -c '')
+	while [ "$i" -lt "$tailn" ]; do
+		row ""
+		i=$((i + 1))
+	done
+	printf '%s[J' "$ESC"
+}
+
+# Always: drop the sudo rule, give tty1 its login prompt back, apply the password expiry, mark it done.
+finish() {
+	rm -f "$SUDOERS"
+	if [ "$LD_EXPIRE" = 1 ]; then chage -d 0 "$LD_USER" 2>/dev/null || true; fi
+	ln -sf /etc/sv/agetty-tty1 "$SVDIR/agetty-tty1"
+	touch "$DONE"
+	rm -f "$SVDIR/layerdesk-firstboot"
+	printf '%s[?25h' "$ESC"
+}
+
+fail() { # fail "what" : show it, leave a normal login prompt
+	NOW="$1"
+	HEADLINE="layerdesk setup did NOT finish"
+	FOOT=""
+	tailn=$((tailn - 6)) # leave room for the lines below, so the header does not scroll off
+	if [ "$tailn" -lt 2 ]; then tailn=2; fi
+	printf '%s[2J' "$ESC"
+	draw
+	printf '\n  %s%s%s\n' "$R" "$1" "$N"
+	printf '  Log in on this console as %s%s%s, then:\n' "$B" "$LD_USER" "$N"
+	printf '     less %s\n     sh ~/.local/share/layerdesk/setup.sh     (to try again)\n\n' "$LOG"
+	finish
+	exec sleep 86400
+}
+
+# keep the kernel messages and the screen blanking out of the way, hide the cursor
+dmesg -n 1 2>/dev/null || true
+printf '%s[9;0]%s[?25l%s[2J' "$ESC" "$ESC" "$ESC"
+
+# --- 1. network ------------------------------------------------------------------------------------
+S_NET=run NOW="waiting for a network connection (DHCP)"
+n=0
+until curl -fsI -m 5 "$CHECK_URL" >/dev/null 2>&1; do
+	n=$((n + 1))
+	if [ "$n" -gt 60 ]; then
+		S_NET=fail
+		fail "No network connection after about 5 minutes."
+	fi
+	draw
+	sleep 3
+done
+S_NET=ok
+
+# --- 2. setup.sh as the user -----------------------------------------------------------------------
+S_INST=run NOW="starting setup.sh"
+printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$LD_USER" >"$SUDOERS"
+chmod 440 "$SUDOERS"
+LANG_V=$(sed -n 's/^LANG=//p' /etc/locale.conf 2>/dev/null)
+: >"$LOG"
+printf 'layerdesk first-boot setup, %s\n' "$(date)" >>"$LOG"
+setpriv --reuid="$(id -u "$LD_USER")" --regid="$(id -g "$LD_USER")" --init-groups \
+	env -i HOME="$LD_HOME" USER="$LD_USER" LOGNAME="$LD_USER" SHELL=/bin/bash TERM=dumb \
+	LANG="${LANG_V:-C.UTF-8}" PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
+	sh "$LD_HOME/.local/share/layerdesk/setup.sh" >>"$LOG" 2>&1 &
+pid=$!
+while kill -0 "$pid" 2>/dev/null; do
+	last=$(clean_log | grep '^==> ' | tail -n 1 | cut -c5-)
+	if [ -n "$last" ]; then NOW=$last; fi
+	draw
+	sleep 1
+done
+wait "$pid"
+rc=$?
+if [ "$rc" -ne 0 ]; then
+	S_INST=fail
+	fail "setup.sh failed (exit $rc)."
+fi
+S_INST=ok
+
+# --- 3. reboot --------------------------------------------------------------------------------------
+S_BOOT=run
+FOOT=""
+s=10
+while [ "$s" -gt 0 ]; do
+	NOW="the desktop is installed; rebooting in $s s"
+	draw
+	sleep 1
+	s=$((s - 1))
+done
+rm -f /etc/motd # the "layerdesk is unpacked, run setup.sh" notice no longer applies
+finish
+reboot
+exec sleep 86400

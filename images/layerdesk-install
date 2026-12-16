@@ -7,9 +7,15 @@
 #   layerdesk-install --disk /dev/sda --wipe-confirm /dev/sda --user al --hostname void \
 #                     --password-file /root/pw [--ssh-key-file k.pub] [--expire-password] ...
 #
+# By default the installed system installs the desktop (XFCE + i3, from Void's repository) by itself the first
+# time it boots: it needs the network, takes about 5 to 10 minutes, shows a progress screen on the first console
+# and then reboots into the login screen.
+#   --no-firstboot-setup   install a bare system instead; you run   sh ~/.local/share/layerdesk/setup.sh   later
+#   --firstboot-setup      the default, but fail instead of falling back when the first-boot files are missing
+#
 # *** IT ERASES THE WHOLE DISK. *** Run it as root, from the live ISO, with a network connection: the
 # system's packages come from Void's own repository (main only, no nonfree), at install time.
-# It installs the desktop LAYER later: log in and run   sh ~/.local/share/layerdesk/setup.sh
+# The desktop is installed by the new system itself, at its FIRST BOOT (see the options above).
 #
 # No warranty, not affiliated with Void Linux (see the README of the project).
 set -eu
@@ -19,7 +25,7 @@ BUNDLE_DIR=${LAYERDESK_BUNDLE_DIR:-/usr/share/layerdesk}
 
 DISK='' CONFIRM='' HOSTNAME_NEW='' USERNAME='' PASSWORD_FILE='' SSH_KEY_FILE=''
 TIMEZONE='' KEYMAP='' LOCALE=''
-EXPIRE=0
+EXPIRE=0 FIRSTBOOT=auto
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() {
@@ -43,6 +49,8 @@ while [ $# -gt 0 ]; do
 	--keymap) KEYMAP=${2:?--keymap needs a value}; shift 2 ;;
 	--locale) LOCALE=${2:?--locale needs a value}; shift 2 ;;
 	--expire-password) EXPIRE=1; shift ;;
+	--firstboot-setup) FIRSTBOOT=1; shift ;;
+	--no-firstboot-setup) FIRSTBOOT=0; shift ;;
 	-h | --help) usage 0 ;;
 	*) echo "unknown option: $1" >&2; usage 2 ;;
 	esac
@@ -55,6 +63,20 @@ for c in sfdisk mkfs.vfat mkfs.ext4 xbps-install chroot blkid lsblk wipefs; do
 done
 
 trap 'stty echo 2>/dev/null || true' EXIT
+
+# The first-boot setup needs the bundle and the first-boot script on this ISO: find out before erasing anything
+have_firstboot=0
+if [ -f "$BUNDLE_DIR/layerdesk-firstboot" ] && ls "$BUNDLE_DIR"/layerdesk-*.tar.gz >/dev/null 2>&1; then
+	have_firstboot=1
+fi
+if [ "$FIRSTBOOT" = auto ]; then
+	FIRSTBOOT=$have_firstboot
+	if [ "$FIRSTBOOT" = 0 ]; then
+		echo "note: no layerdesk bundle or first-boot script in $BUNDLE_DIR: installing a bare system" >&2
+	fi
+elif [ "$FIRSTBOOT" = 1 ] && [ "$have_firstboot" = 0 ]; then
+	die "--firstboot-setup: the layerdesk tarball and layerdesk-firstboot are not in $BUNDLE_DIR"
+fi
 
 # ask VAR "question" "default": keeps a value that was given as an option
 ask() {
@@ -124,6 +146,9 @@ fi
 echo
 echo "About to ERASE $DISK ($(lsblk -dno SIZE,MODEL "$DISK" 2>/dev/null | sed 's/  */ /g')) and install Void Linux:"
 echo "  hostname $HOSTNAME_NEW, user $USERNAME, timezone $TIMEZONE, keymap $KEYMAP, locale $LOCALE"
+if [ "$FIRSTBOOT" = 1 ]; then
+	echo "  the desktop installs itself at the first boot (network needed, about 5 to 10 minutes)"
+fi
 if [ -z "$CONFIRM" ]; then
 	printf 'Type %s to continue: ' "$DISK"
 	read -r CONFIRM || die "no input"
@@ -171,6 +196,7 @@ cp /etc/resolv.conf /mnt/etc/resolv.conf
 log "configuring the new system"
 chroot /mnt env NEW_HOSTNAME="$HOSTNAME_NEW" USERNAME="$USERNAME" USER_PASSWORD="$PASSWORD" \
 	SSH_PUBKEY="$SSH_PUBKEY" TIMEZONE="$TIMEZONE" KEYMAP="$KEYMAP" LOCALE="$LOCALE" EXPIRE="$EXPIRE" \
+	FIRSTBOOT="$FIRSTBOOT" \
 	/bin/sh -eu <<'CHROOT'
 chown root:root /
 chmod 755 /
@@ -192,8 +218,10 @@ case $(getent shadow "$USERNAME" | cut -d: -f2) in
 	exit 1
 	;;
 esac
-if [ "$EXPIRE" = 1 ]; then
-	chage -d 0 "$USERNAME" # forces a new password at the first console login
+# forces a new password at the first console login. With --firstboot-setup the first-boot service does it
+# when it ends, so the desktop setup never runs as a user whose password has expired.
+if [ "$EXPIRE" = 1 ] && [ "$FIRSTBOOT" = 0 ]; then
+	chage -d 0 "$USERNAME"
 fi
 passwd -l root >/dev/null
 echo '%wheel ALL=(ALL:ALL) ALL' >/etc/sudoers.d/wheel
@@ -226,7 +254,18 @@ if [ -n "$bundle" ]; then
 	mkdir -p "$home/.local/share/layerdesk"
 	tar -xzf "$bundle" --strip-components=1 -C "$home/.local/share/layerdesk"
 	chroot /mnt chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.local"
-	cat >/mnt/etc/motd <<EOF
+	if [ "$FIRSTBOOT" = 1 ]; then
+		cat >/mnt/etc/motd <<EOF
+
+  The first-boot desktop setup did not finish (log: /var/log/layerdesk-firstboot.log). To try again:
+
+      sh ~/.local/share/layerdesk/setup.sh
+
+  Then reboot. Remove this notice afterwards: sudo rm /etc/motd
+
+EOF
+	else
+		cat >/mnt/etc/motd <<EOF
 
   layerdesk is unpacked. To install the XFCE + i3 desktop (needs a network connection):
 
@@ -235,8 +274,21 @@ if [ -n "$bundle" ]; then
   Then reboot. Remove this notice afterwards: sudo rm /etc/motd
 
 EOF
+	fi
 else
 	log "no layerdesk bundle on this ISO: after the first login run the one-liner from the project README"
+fi
+
+if [ "$FIRSTBOOT" = 1 ]; then
+	log "arming the first-boot desktop setup (runit service layerdesk-firstboot)"
+	install -D -m 755 "$BUNDLE_DIR/layerdesk-firstboot" /mnt/usr/local/sbin/layerdesk-firstboot
+	mkdir -p /mnt/etc/sv/layerdesk-firstboot /mnt/var/lib/layerdesk
+	printf '#!/bin/sh\nexec /usr/local/sbin/layerdesk-firstboot\n' >/mnt/etc/sv/layerdesk-firstboot/run
+	chmod 755 /mnt/etc/sv/layerdesk-firstboot/run
+	printf 'LD_USER=%s\nLD_EXPIRE=%s\n' "$USERNAME" "$EXPIRE" >/mnt/var/lib/layerdesk/firstboot.conf
+	# its progress screen owns the first console until it ends; it gives the login prompt back at the end
+	rm -f /mnt/etc/runit/runsvdir/default/agetty-tty1
+	ln -sf /etc/sv/layerdesk-firstboot /mnt/etc/runit/runsvdir/default/layerdesk-firstboot
 fi
 
 log "cleaning the package cache"
@@ -248,4 +300,9 @@ fstrim /mnt/boot/efi 2>/dev/null || true
 log "unmounting"
 sync
 umount -R /mnt
-log "done: remove the install media and reboot"
+if [ "$FIRSTBOOT" = 1 ]; then
+	log "done: remove the install media and reboot. The first boot installs the desktop by itself (network needed,"
+	log "about 5 to 10 minutes, progress on this console), reboots once more, and then you log in as $USERNAME."
+else
+	log "done: remove the install media and reboot, then run: sh ~/.local/share/layerdesk/setup.sh"
+fi
