@@ -41,34 +41,25 @@ install_xfconf() {
 
 # Browser: Chromium family (app-mode web apps need it; Firefox has no equivalent). Chromium on
 # Void/Arch/Fedora; Google Chrome on Ubuntu, whose chromium package is a snap (see os/ubuntu.sh).
-# The OS file may set BROWSER_POLICY_DIR / BROWSER_DESKTOP / BROWSER_BIN; defaults are Chromium's.
-# A managed policy force-installs Bitwarden from the Web Store (pinned to the toolbar) and turns
-# the browser's own password manager off so the two do not both prompt. Policies apply to every
-# profile; the extension arrives the first time the browser starts online. Then it becomes the
+# The OS file may set BROWSER_DESKTOP / BROWSER_BIN; defaults are Chromium's. Then it becomes the
 # default for links (xdg + XFCE's preferred application, ~/.config/xfce4/helpers.rc).
-BITWARDEN_ID=nngceckbapebfimnlniiiahkandclblb
+# No extensions and no managed policy: any policy file makes the browser say "managed by your
+# organization", and a password manager nobody chose does not belong in a stock install.
+# Earlier versions wrote a policy that force-installed Bitwarden: it is removed here when found.
+LEGACY_BROWSER_POLICY_MARK=nngceckbapebfimnlniiiahkandclblb
+
+remove_legacy_browser_policy() {
+	for legacy in /etc/chromium/policies/managed/layerdesk.json /etc/opt/chrome/policies/managed/layerdesk.json; do
+		if [ -f "$legacy" ] && grep -q "$LEGACY_BROWSER_POLICY_MARK" "$legacy" 2>/dev/null; then
+			log "browser: removing the old layerdesk policy $legacy (it made the browser say it is managed)"
+			run as_root rm -f "$legacy"
+			run as_root rmdir -p "$(dirname "$legacy")" 2>/dev/null || true
+		fi
+	done
+}
 
 install_browser() {
-	policy=${BROWSER_POLICY_DIR:-/etc/chromium/policies/managed}/layerdesk.json
-	want=$(
-		cat <<EOF
-{
-  "ExtensionSettings": {
-    "$BITWARDEN_ID": {
-      "installation_mode": "force_installed",
-      "update_url": "https://clients2.google.com/service/update2/crx",
-      "toolbar_pin": "force_pinned"
-    }
-  },
-  "PasswordManagerEnabled": false,
-  "DefaultBrowserSettingEnabled": false
-}
-EOF
-	)
-	if [ "$(cat "$policy" 2>/dev/null)" != "$want" ]; then
-		as_root mkdir -p "$(dirname "$policy")"
-		printf '%s\n' "$want" | write_root_file "$policy"
-	fi
+	remove_legacy_browser_policy
 	if have xdg-settings; then
 		snapshot_user_file "$HOME/.config/mimeapps.list"
 		run xdg-settings set default-web-browser "${BROWSER_DESKTOP:-chromium.desktop}" ||

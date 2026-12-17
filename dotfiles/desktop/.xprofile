@@ -4,7 +4,7 @@
 #
 # Void's Chromium ships without Google API keys and shows a "Google API keys are missing" bar in
 # every window. Dummy values hide it. (Google account sync stays unavailable either way: sites
-# like YouTube and Calendar still sign in normally; Bitwarden handles the passwords.)
+# like YouTube and Calendar still sign in normally; a password manager extension or the browser's own handles the passwords.)
 # Only for Chromium itself: Google Chrome (Ubuntu) has real keys built in and must keep them.
 if command -v chromium >/dev/null 2>&1; then
 	export GOOGLE_API_KEY=no

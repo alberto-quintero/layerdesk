@@ -4,11 +4,10 @@
 PKGS_CORE="zsh git curl unzip ca-certificates fontconfig emacs
   zsh-autosuggestions zsh-syntax-highlighting qemu-guest-agent"
 
-# Browser: Ubuntu's chromium (and firefox) apt packages are snap shims, which break managed
-# policies and app mode paths. Google Chrome comes from Google's own apt repo instead
-# (os_desktop_prepare), same engine as Chromium. Its policy dir and desktop file differ.
+# Browser: Ubuntu's chromium (and firefox) apt packages are snap shims, which break
+# app mode paths. Google Chrome comes from Google's own apt repo instead
+# (os_desktop_prepare), same engine as Chromium. Its desktop file differs.
 # Chrome is amd64-only: on arm64 there is no browser package and os_desktop_prepare says so.
-BROWSER_POLICY_DIR=/etc/opt/chrome/policies/managed
 BROWSER_DESKTOP=google-chrome.desktop
 PKGS_DESKTOP="xorg xfce4 xfce4-goodies xfce4-terminal lightdm lightdm-gtk-greeter
   i3-wm rofi picom feh arc-theme papirus-icon-theme xdg-user-dirs xdg-utils google-chrome-stable

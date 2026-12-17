@@ -1,4 +1,4 @@
-layerdesk turns a stock Linux install into a small, keyboard-driven desktop: XFCE with the i3 tiling window manager on top, a shell and CLI toolset, three matching colour themes, and Chromium with Bitwarden pre-installed. One command installs it; running it again updates it.
+layerdesk turns a stock Linux install into a small, keyboard-driven desktop: XFCE with the i3 tiling window manager on top, a shell and CLI toolset, three matching colour themes, and Chromium. One command installs it; running it again updates it.
 
 # What you need
 
@@ -54,7 +54,7 @@ curl -fsSL https://github.com/alberto-quintero/layerdesk/releases/latest/downloa
 
 - **Desktop:** XFCE panel (apps button, workspaces, tray, volume, battery, clock) with i3 as the window manager, new windows tiled in a binary layout, rofi as launcher, a themed login and lock screen, PipeWire audio.
 - **Themes:** `standard-dark` (default), `standard-light` and `tomorrow-blue`, each with its own wallpaper, panel, terminal and rofi colours. Pick one with `Super+Shift+t`; it is remembered.
-- **Browser:** Chromium (Google Chrome on Ubuntu) with the Bitwarden extension installed for you.
+- **Browser:** Chromium (Google Chrome on Ubuntu), set as the default, with no extensions or policies added: it does not say it is managed by an organization.
 - **Web apps:** WhatsApp, YouTube, YouTube Music, Google Calendar and TickTick as borderless windows, from `Super+w`.
 - **Apps:** Thunar with archive support (xarchiver), zathura as the PDF viewer, Ristretto for images, Mousepad, pavucontrol.
 - **Shell and tools:** zsh and Emacs (as a daemon) come from your distro's packages. Neovim, fzf, starship, terraform, aws-cli and opencode are pinned to exact versions through [mise](https://mise.jdx.dev) (`~/.config/mise/config.toml`).

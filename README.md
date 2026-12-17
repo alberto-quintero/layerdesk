@@ -4,7 +4,7 @@
 
 A small, keyboard-driven Linux desktop laid over a stock install: XFCE with the i3 tiling window
 manager, zsh + starship, Emacs as a daemon, a pinned set of dev tools (terraform, aws-cli, neovim,
-fzf, opencode), Chromium with Bitwarden, three matching colour themes. One command installs it,
+fzf, opencode), Chromium, three matching colour themes. One command installs it,
 running it again updates it, `--uninstall` puts your previous configs back.
 
 It is opinionated and personal (the defaults are the author's taste, web apps included), and
