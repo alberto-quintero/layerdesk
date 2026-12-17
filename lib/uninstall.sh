@@ -97,6 +97,24 @@ uninstall_walk() {
 	return 0 # a loop's status is its last command's: never let a skipped "if" abort under set -e
 }
 
+# layerdesk-theme-mode writes these at run time (not through the manifest): the panel css, and one
+# @import line in the user's gtk.css. Remove the css and only OUR line; drop gtk.css only when nothing else is in it.
+uninstall_runtime_css() {
+	css_dir="$HOME/.config/gtk-3.0"
+	rm -f "$css_dir/layerdesk-panel.css"
+	if [ -f "$css_dir/gtk.css" ] && grep -q 'layerdesk-panel.css' "$css_dir/gtk.css"; then
+		css_tmp=$(mktemp "${TMPDIR:-/tmp}/layerdesk-gtkcss.XXXXXX")
+		grep -v 'layerdesk-panel.css' "$css_dir/gtk.css" >"$css_tmp" || true
+		if grep -q '[^[:space:]]' "$css_tmp"; then
+			cat "$css_tmp" >"$css_dir/gtk.css"
+		else
+			rm -f "$css_dir/gtk.css"
+		fi
+		rm -f "$css_tmp"
+	fi
+	rmdir "$css_dir" 2>/dev/null || true
+}
+
 uninstall_all() {
 	[ -f "$MANIFEST" ] || die "nothing to uninstall: no record of an install at $MANIFEST"
 	log "uninstall: this undoes the changes recorded in $MANIFEST, newest first:"
@@ -113,6 +131,7 @@ uninstall_all() {
 	fi
 	UN_MODE=apply
 	uninstall_walk
+	uninstall_runtime_css
 	rm -f "$MANIFEST"
 	rmdir "$STATE_DIR" 2>/dev/null || true
 	log "uninstalled. Left in place on purpose:"

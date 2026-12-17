@@ -50,6 +50,9 @@ echo "seed webapps" >"$ROOT/seed/desktop/.config/i3/config.d/10-webapps.conf"
 echo "seed app A" >"$ROOT/seed/desktop/.local/share/applications/layerdesk-a.desktop"
 echo "seed app B" >"$ROOT/seed/desktop/.local/share/applications/layerdesk-b.desktop"
 echo "seed app C" >"$ROOT/seed/desktop/.local/share/applications/layerdesk-c.desktop"
+mkdir -p "$HOME/.config/gtk-3.0"
+printf 'button { color: red; }\n@import url("layerdesk-panel.css");\n' >"$HOME/.config/gtk-3.0/gtk.css" # the user's rule + the line theme-mode adds
+echo "panel css" >"$HOME/.config/gtk-3.0/layerdesk-panel.css"
 mkdir -p "$HOME/.local/share/applications"
 echo "my own C" >"$HOME/.local/share/applications/layerdesk-c.desktop" # already there before the install
 
@@ -174,6 +177,12 @@ check "file we installed is gone" test ! -e "$HOME/.local/bin/mise"
 check "unchanged seed is removed" test ! -e "$HOME/.local/share/applications/layerdesk-b.desktop"
 check "edited seed is kept" grep -q "edited by me" "$HOME/.local/share/applications/layerdesk-a.desktop"
 check "your pre-existing file at a seed path is kept" grep -q "my own C" "$HOME/.local/share/applications/layerdesk-c.desktop"
+check "theme-mode's panel css is gone" test ! -e "$HOME/.config/gtk-3.0/layerdesk-panel.css"
+check "your gtk.css rule is kept" grep -q "color: red" "$HOME/.config/gtk-3.0/gtk.css"
+check "only our @import line left gtk.css" test -z "$(grep layerdesk-panel "$HOME/.config/gtk-3.0/gtk.css")"
+printf '@import url("layerdesk-panel.css");\n' >"$HOME/.config/gtk-3.0/gtk.css"
+uninstall_runtime_css
+check "a gtk.css holding only our line is removed" test ! -e "$HOME/.config/gtk-3.0/gtk.css"
 check "manifest removed" test ! -e "$MANIFEST"
 # shellcheck disable=SC2016 # the single-quoted script is meant to expand in the child shell
 check "no stray .layerdesk-bak files left" sh -c '! ls "$HOME"/.zshrc.layerdesk-bak.* >/dev/null 2>&1'
